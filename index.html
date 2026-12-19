@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102a43">
+<meta name="description" content="Calculadora de conductividad, TDS y salinidad.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Conductividad calculador</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1724;--panel:#142638;--panel2:#1b344a;--text:#f4f7fb;--muted:#a9bac9;--blue:#2477c7;--green:#087e68}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#102a43,#07121d 70%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);min-height:100vh}
+main{max-width:520px;margin:auto;padding:24px 18px 36px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:8px 0 22px}
+h1{font-size:22px;margin:0;letter-spacing:.3px} .sub{color:var(--muted);font-size:13px;margin-top:4px}.signature{text-align:right;flex-shrink:0;font-size:12px;line-height:1.35;color:#8ee5c9;font-weight:700}.signature span{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.tag{font-size:11px;color:#8ee5c9;border:1px solid #236c5e;border-radius:20px;padding:6px 10px}
+.panel{background:rgba(20,38,56,.96);border:1px solid #294258;border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:0 12px 32px #0003}
+.label{font-size:12px;color:var(--muted);letter-spacing:1px;font-weight:700}
+.display{font-size:42px;font-weight:700;letter-spacing:1px;min-height:58px;overflow-wrap:anywhere;margin:8px 0 14px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+button{font:inherit;border:0;border-radius:13px;min-height:56px;background:var(--panel2);color:var(--text);font-size:22px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.98);filter:brightness(1.2)}
+.smallrow{display:flex;gap:9px;margin-top:9px}.smallrow button{font-size:15px;min-height:44px;flex:1}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.result{border-radius:16px;padding:15px 13px;min-width:0}
+.result.blue{background:#153b60}.result.green{background:#10483f}
+.result .name{font-size:12px;color:#c5d8e8;font-weight:700;letter-spacing:.7px}
+.result .value{font-size:clamp(25px,7vw,34px);font-weight:750;margin:8px 0 3px;overflow-wrap:anywhere}
+.hint{font-size:11px;color:#c0d1df}
+.tolerance{margin-top:17px}.tolrow{display:flex;justify-content:space-between;align-items:center;font-weight:650;margin-bottom:10px}
+.range{color:var(--muted);font-size:12px;margin-top:9px}
+.note{font-size:11px;line-height:1.5;color:var(--muted);margin:15px 3px 0}
+footer{text-align:center;color:#8196a8;font-size:11px;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>Conductividad calculador</h1><div class="sub">Calculadora de parámetros del agua</div></div><div class="signature">@RobGrim17<span>ChatGPT</span></div></header>
+<section class="panel">
+<div class="label">CONDUCTIVIDAD · µS/cm</div>
+<div class="display" id="display" aria-live="polite">1100</div>
+<div class="keys" id="keys">
+<button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+<button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+<button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+<button data-key="0">0</button><button data-key=".">.</button><button data-key="00">00</button>
+</div>
+<div class="smallrow"><button id="clear">Borrar todo</button><button id="back">⌫ Borrar último</button></div>
+</section>
+<section class="panel">
+<div class="label" style="margin-bottom:12px">RESULTADOS AUTOMÁTICOS</div>
+<div class="results">
+<div class="result blue"><div class="name">TDS · ppm</div><div class="value" id="tds">550</div><div class="hint">Conductividad × 0.5</div></div>
+<div class="result green"><div class="name">SALINIDAD</div><div class="value" id="sal">0.55</div><div class="hint">Conductividad ÷ 2000</div></div>
+</div>
+<div class="tolerance">
+<div class="tolrow"><span>Tolerancia TDS</span><span id="tolLabel">±7 ppm</span></div>
+<div class="range" id="range">Rango de referencia: 543 – 557 ppm</div>
+</div>
+<p class="note">Conversiones aproximadas basadas en los factores observados en tu medidor. La tolerancia fija es de ±7 ppm; no representa una incertidumbre certificada ni sustituye la lectura directa o la calibración del equipo.</p>
+</section>
+<footer>Funciona sin conexión después de instalarse.</footer>
+</main>
+<script>
+let input="1100";
+const tolerance=7;
+const $=id=>document.getElementById(id);
+function update(){
+  $("display").textContent=input||"0";
+  const n=Number(input), valid=input.trim()!==""&&Number.isFinite(n)&&n>=0;
+  $("tds").textContent=valid?Math.round(n*.5).toString():"—";
+  $("sal").textContent=valid?(n/2000).toFixed(2):"—";
+  $("tolLabel").textContent="±"+tolerance+" ppm";
+  $("range").textContent=valid?`Rango de referencia: ${Math.round(n*.5-tolerance)} – ${Math.round(n*.5+tolerance)} ppm`:"Introduce una conductividad válida.";
+}
+$("keys").addEventListener("click",e=>{
+ const k=e.target.dataset.key;if(!k)return;
+ if(input.length>=14)return;
+ if(k==="."&&input.includes("."))return;
+ if(input==="0"&&k!==".")input=k;else input+=k;
+ update();
+});
+$("clear").onclick=()=>{input="";update()};
+$("back").onclick=()=>{input=input.slice(0,-1);update()};
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+update();
+</script>
+</body></html>
